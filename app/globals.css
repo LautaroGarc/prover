@@ -1,0 +1,72 @@
+@import "tailwindcss";
+
+:root {
+  --surface-canvas: #f6f7f5;
+  --surface-card: #ffffff;
+  --surface-muted: #ecefed;
+  --border-subtle: #d5ddd9;
+  --border-strong: #b3c0ba;
+  --ink-primary: #121716;
+  --ink-secondary: #46514e;
+  --accent-primary: #b83814;
+  --accent-primary-hover: #992d0e;
+  --status-stock: #146c43;
+  --status-stock-bg: #e6f4ec;
+  --status-stock-ink: #0d4b2d;
+  --status-urgent: #8a4f00;
+  --status-urgent-bg: #fef3dc;
+}
+
+@theme inline {
+  --color-canvas: var(--surface-canvas);
+  --color-card: var(--surface-card);
+  --color-muted: var(--surface-muted);
+  --color-line: var(--border-subtle);
+  --color-line-strong: var(--border-strong);
+  --color-ink: var(--ink-primary);
+  --color-ink-soft: var(--ink-secondary);
+  --color-accent: var(--accent-primary);
+  --color-accent-hover: var(--accent-primary-hover);
+  --color-stock: var(--status-stock);
+  --color-stock-bg: var(--status-stock-bg);
+  --color-stock-ink: var(--status-stock-ink);
+  --color-urgent: var(--status-urgent);
+  --color-urgent-bg: var(--status-urgent-bg);
+  --font-display: var(--font-bricolage);
+  --font-sans: var(--font-ibm-sans);
+  --font-mono: var(--font-ibm-mono);
+}
+
+body {
+  background-color: var(--surface-canvas);
+  color: var(--ink-primary);
+  font-family: var(--font-ibm-sans), system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-bricolage), system-ui, sans-serif;
+  color: var(--ink-primary);
+  text-wrap: balance;
+}
+
+p,
+li {
+  text-wrap: pretty;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+  }
+}
