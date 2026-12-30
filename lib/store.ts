@@ -1,4 +1,5 @@
 import { promises as fs } from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import crypto from "node:crypto";
 import type {
@@ -15,8 +16,17 @@ import type {
   Urgency,
 } from "./types";
 
-const DATA_DIR = path.join(process.cwd(), ".prover-data");
+const IS_SERVERLESS = Boolean(
+  process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME,
+);
+const DATA_DIR = IS_SERVERLESS
+  ? path.join(os.tmpdir(), "prover-data")
+  : path.join(process.cwd(), ".prover-data");
 const STORE_PATH = path.join(DATA_DIR, "store.json");
+
+const globalStore = globalThis as typeof globalThis & {
+  __proverStore?: StoreData;
+};
 
 function minutesAgo(mins: number): string {
   return new Date(Date.now() - mins * 60_000).toISOString();
@@ -306,14 +316,28 @@ export function createSeedData(): StoreData {
 
 let writeQueue: Promise<unknown> = Promise.resolve();
 
+async function persistStoreFile(data: StoreData): Promise<void> {
+  globalStore.__proverStore = data;
+  try {
+    await fs.mkdir(DATA_DIR, { recursive: true });
+    await fs.writeFile(STORE_PATH, JSON.stringify(data, null, 2), "utf-8");
+  } catch {
+    // Fallback gracefully to in-memory state if the runtime filesystem is read-only.
+  }
+}
+
 async function ensureStoreFile(): Promise<StoreData> {
   try {
     const raw = await fs.readFile(STORE_PATH, "utf-8");
-    return JSON.parse(raw) as StoreData;
+    const parsed = JSON.parse(raw) as StoreData;
+    globalStore.__proverStore = parsed;
+    return parsed;
   } catch {
+    if (globalStore.__proverStore) {
+      return globalStore.__proverStore;
+    }
     const seed = createSeedData();
-    await fs.mkdir(DATA_DIR, { recursive: true });
-    await fs.writeFile(STORE_PATH, JSON.stringify(seed, null, 2), "utf-8");
+    await persistStoreFile(seed);
     return seed;
   }
 }
@@ -329,8 +353,7 @@ export async function mutateStore<T>(
   writeQueue = writeQueue.then(async () => {
     const data = await ensureStoreFile();
     result = await updater(data);
-    await fs.mkdir(DATA_DIR, { recursive: true });
-    await fs.writeFile(STORE_PATH, JSON.stringify(data, null, 2), "utf-8");
+    await persistStoreFile(data);
   });
   await writeQueue;
   return result;
@@ -338,8 +361,7 @@ export async function mutateStore<T>(
 
 export async function resetStore(): Promise<StoreData> {
   const seed = createSeedData();
-  await fs.mkdir(DATA_DIR, { recursive: true });
-  await fs.writeFile(STORE_PATH, JSON.stringify(seed, null, 2), "utf-8");
+  await persistStoreFile(seed);
   return seed;
 }
 
